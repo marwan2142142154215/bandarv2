@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SNIPER — Scatter & Bonus Checker</title>
+<style>
+:root {
+  --bg: #0b1220;
+  --surface: rgba(255,255,255,0.05);
+  --surface2: rgba(255,255,255,0.09);
+  --text: #e6eaf2;
+  --muted: #8a96a8;
+  --border: rgba(255,255,255,0.11);
+  --primary: #3b82f6;
+  --primary2: #2563eb;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --radius: 14px;
+  --radius-sm: 9px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(900px 400px at 15% -8%,rgba(59,130,246,.16),transparent 55%),radial-gradient(700px 320px at 85% -20%,rgba(34,197,94,.11),transparent 60%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh;padding:0}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+.sidebar{background:rgba(10,15,30,.85);border-right:1px solid var(--border);padding:18px 16px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{padding:20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.brand-dot{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#1d4ed8);display:grid;place-items:center;flex:none}
+.brand-dot svg{width:16px;height:16px;fill:#fff}
+.brand-name{font-size:15px;font-weight:700;letter-spacing:.3px}
+.brand-sub{font-size:11px;color:var(--muted)}
+.section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:6px}
+label{font-size:12px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+input,textarea,select{width:100%;padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--border);background:rgba(5,10,22,.85);color:var(--text);font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s;font-family:inherit}
+input:focus,textarea:focus,select:focus{border-color:rgba(59,130,246,.7);box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+textarea{resize:vertical;min-height:90px;font-family:ui-monospace,monospace;font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:var(--radius-sm);border:none;font-size:13px;font-weight:600;cursor:pointer;transition:filter .15s,transform .1s;width:100%;margin-top:6px}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(180deg,#3b82f6,#2563eb);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-success{background:linear-gradient(180deg,#22c55e,#16a34a);color:#fff}
+.btn-danger{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.1)}
+.badge.ok{background:rgba(34,197,94,.12);color:#4ade80;border-color:rgba(34,197,94,.25)}
+.badge.err{background:rgba(239,68,68,.12);color:#f87171;border-color:rgba(239,68,68,.25)}
+.badge.warn{background:rgba(245,158,11,.1);color:#fbbf24;border-color:rgba(245,158,11,.25)}
+.badge.info{background:rgba(59,130,246,.12);color:#93c5fd;border-color:rgba(59,130,246,.25)}
+.panel{background:linear-gradient(180deg,rgba(15,23,42,.85),rgba(10,16,32,.97));border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.panel-title{font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.panel-title::before{content:"";width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#22c55e);display:inline-block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.row>*{flex:1;min-width:100px}
+.row>.btn{margin-top:0;flex:0 0 auto}
+.status-bar{padding:9px 13px;border-radius:var(--radius-sm);font-size:12px;background:var(--surface);border:1px solid var(--border);min-height:36px;display:flex;align-items:center;gap:6px}
+.status-bar.ok{border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.07)}
+.status-bar.err{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.07)}
+.status-bar.warn{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.07)}
+/* stats */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px;text-align:center}
+.stat-num{font-size:26px;font-weight:800;line-height:1}
+.stat-label{font-size:11px;color:var(--muted);margin-top:4px}
+/* table */
+.table-wrap{overflow:auto;border-radius:var(--radius-sm);border:1px solid var(--border);max-height:480px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{position:sticky;top:0;background:rgba(10,16,32,.98);text-transform:uppercase;letter-spacing:.06em;font-size:11px;color:#94a3b8;border-bottom:1px solid var(--border);padding:10px 10px;text-align:left;white-space:nowrap;z-index:2}
+tbody td{border-top:1px solid rgba(37,48,71,.5);padding:9px 10px;vertical-align:middle;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}
+tbody tr:hover{background:rgba(59,130,246,.05)}
+tbody tr.row-ok{background:rgba(34,197,94,.05)}
+tbody tr.row-err{background:rgba(239,68,68,.06)}
+tbody tr.row-pending{background:rgba(245,158,11,.04)}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid transparent}
+.pill-ok{background:rgba(34,197,94,.14);color:#4ade80;border-color:rgba(34,197,94,.3)}
+.pill-err{background:rgba(239,68,68,.14);color:#f87171;border-color:rgba(239,68,68,.3)}
+.pill-pending{background:rgba(245,158,11,.1);color:#fbbf24;border-color:rgba(245,158,11,.25)}
+.btn-retry{padding:3px 9px;font-size:11px;font-weight:700;border-radius:7px;border:1px solid rgba(59,130,246,.3);background:rgba(59,130,246,.1);color:#93c5fd;cursor:pointer}
+.btn-retry:hover{background:rgba(59,130,246,.2)}
+/* header token panel */
+.token-valid{color:var(--success);font-size:12px;font-weight:700}
+.token-invalid{color:var(--danger);font-size:12px}
+/* tabs */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:8px 16px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:.15s}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+/* live pulse */
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.7)}}
+/* mobile */
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{height:auto;position:relative;border-right:none;border-bottom:1px solid var(--border)}
+  .stats-row{grid-template-columns:1fr 1fr}
+  .grid2,.grid3{grid-template-columns:1fr}
+}
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-dot"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+    <div>
+      <div class="brand-name">SNIPER</div>
+      <div class="brand-sub">Scatter & Bonus Checker</div>
+    </div>
+  </div>
+
+  <!-- Status realtime -->
+  <div>
+    <div class="section-label">Status</div>
+    <div id="sideStatus" class="status-bar">Menghubungkan...</div>
+  </div>
+
+  <!-- Config -->
+  <div>
+    <div class="section-label">Konfigurasi</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div>
+        <label>URL Admin</label>
+        <input id="cfgAdminUrl" placeholder="https://agent.png777.com"/>
+      </div>
+      <div>
+        <label>Nama Eksekutor</label>
+        <input id="cfgExecutor" placeholder="Nama Anda"/>
+      </div>
+      <div class="grid2">
+        <div>
+          <label>Tgl Mulai</label>
+          <input type="date" id="cfgStartDate"/>
+        </div>
+        <div>
+          <label>Tgl Akhir</label>
+          <input type="date" id="cfgEndDate"/>
+        </div>
+      </div>
+      <button class="btn btn-secondary" onclick="saveConfig()">💾 Simpan Config</button>
+    </div>
+  </div>
+
+  <!-- Header / Token -->
+  <div>
+    <div class="section-label">API Headers <span id="tokenBadge" class="token-invalid">✗ Belum ada</span></div>
+    <textarea id="cfgHeaders" placeholder="X-Access-Token: abc123&#10;X-Agent-User: nama&#10;X-Agent-Pkid: 123&#10;X-Agent-Role: agent&#10;X-Agent-Suid: abc&#10;X-Agent-UserId: 456" style="min-height:110px;font-size:11px"></textarea>
+    <button class="btn btn-primary" onclick="parseAndSaveHeaders()">🔑 Simpan Headers</button>
+  </div>
+
+  <!-- Quick actions -->
+  <div style="margin-top:auto">
+    <button class="btn btn-success" onclick="startBatch()">▶ Mulai Batch</button>
+    <button class="btn btn-danger" onclick="clearAll()">🗑 Hapus Semua</button>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<main class="main">
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num" id="statTotal">0</div>
+      <div class="stat-label">Total Hasil</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(34,197,94,.25)">
+      <div class="stat-num" style="color:#4ade80" id="statSukses">0</div>
+      <div class="stat-label">Sukses Cek</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(239,68,68,.25)">
+      <div class="stat-num" style="color:#f87171" id="statGagal">0</div>
+      <div class="stat-label">Gagal</div>
+    </div>
+    <div class="stat-card" style="border-color:rgba(245,158,11,.25)">
+      <div class="stat-num" style="color:#fbbf24" id="statQueue">0</div>
+      <div class="stat-label">Antrian <span class="pulse" id="pulseEl" style="display:none"></span></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('input')">Input Tiket</div>
+    <div class="tab" onclick="switchTab('results')">Hasil</div>
+    <div class="tab" onclick="switchTab('bulk')">Bulk / CSV</div>
+  </div>
+
+  <!-- TAB: Input Tiket -->
+  <div id="tab-input" class="tab-panel active">
+    <div class="panel">
+      <div class="panel-title">Cek Tiket</div>
+      <div class="grid3">
+        <div>
+          <label>User ID</label>
+          <input id="inUserId" placeholder="Contoh: 123456" autocomplete="off"/>
+        </div>
+        <div>
+          <label>Kode Tiket / Tx ID</label>
+          <input id="inTxId" placeholder="Contoh: 2025..." autocomplete="off"/>
+        </div>
+        <div>
+          <label>Betting (opsional)</label>
+          <input id="inBetting" placeholder="Contoh: 200" autocomplete="off"/>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-primary" onclick="checkSingle()" style="flex:none;width:auto;padding:9px 22px">⚡ Cek Sekarang</button>
+        <button class="btn btn-secondary" onclick="addToQueue()" style="flex:none;width:auto;padding:9px 22px">+ Tambah ke Antrian</button>
+        <div id="inputStatus" class="status-bar" style="flex:1;margin-top:0">Siap.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Hasil -->
+  <div id="tab-results" class="tab-panel">
+    <div class="panel" style="padding:0">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;gap:10px;flex-wrap:wrap">
+        <div class="panel-title" style="margin-bottom:0">Tabel Hasil</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary" onclick="copyResults()" style="width:auto;margin:0;padding:7px 14px;font-size:12px">📋 Salin</button>
+          <button class="btn btn-secondary" onclick="downloadCSV()" style="width:auto;margin:0;padding:7px 14px;font-size:12px">⬇ CSV</button>
+          <button class="btn btn-danger" onclick="clearAll()" style="width:auto;margin:0;padding:7px 14px;font-size:12px">🗑 Hapus</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="resultsTable">
+          <thead>
+            <tr>
+              <th>User ID</th>
+              <th>Tx ID</th>
+              <th>Betting Exp</th>
+              <th>Debet</th>
+              <th>Scatter</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTbody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">Belum ada data</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: Bulk -->
+  <div id="tab-bulk" class="tab-panel">
+    <div class="panel">
+      <div class="panel-title">Bulk Input (CSV / Teks)</div>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:12px">
+        Satu baris per tiket. Format: <code style="background:var(--surface2);padding:1px 5px;border-radius:4px">userId,txId,betting</code> (betting opsional)
+      </p>
+      <textarea id="bulkRaw" placeholder="123456,20250401123456789,200&#10;789012,20250401987654321,500&#10;..." style="min-height:180px"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="bulkParse()" style="width:auto;flex:none;padding:9px 22px">Parse & Tambah ke Antrian</button>
+        <div id="bulkStatus" class="status-bar" style="flex:1;margin-top:0">Siap.</div>
+      </div>
+    </div>
+
+    <!-- Antrian Preview -->
+    <div class="panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div class="panel-title" style="margin-bottom:0">Antrian (<span id="queueCount">0</span>)</div>
+        <button class="btn btn-success" onclick="startBatch()" style="width:auto;margin:0;padding:7px 16px;font-size:12px">▶ Mulai Batch</button>
+      </div>
+      <div class="table-wrap" style="max-height:260px">
+        <table>
+          <thead><tr><th>#</th><th>User ID</th><th>Tx ID</th><th>Betting</th></tr></thead>
+          <tbody id="queueTbody"><tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">Antrian kosong</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+</div>
+
+<script>
+const API = "";  // same origin
+
+// ── State ──
+let results = [];
+let queue   = [];
+let polling = null;
+
+// ── Init ──
+(async () => {
+  await loadConfig();
+  startPolling();
+  const today = new Date().toISOString().slice(0,10);
+  if (!document.getElementById("cfgStartDate").value) document.getElementById("cfgStartDate").value = today;
+  if (!document.getElementById("cfgEndDate").value)   document.getElementById("cfgEndDate").value = today;
+})();
+
+// ── Tabs ──
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach((t,i) => {
+    const names = ["input","results","bulk"];
+    t.classList.toggle("active", names[i] === name);
+  });
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("active");
+}
+
+// ── Config ──
+async function loadConfig() {
+  try {
+    const r = await fetch(API+"/api/config");
+    const cfg = await r.json();
+    if (cfg.adminUrl)     document.getElementById("cfgAdminUrl").value  = cfg.adminUrl;
+    if (cfg.executorName) document.getElementById("cfgExecutor").value   = cfg.executorName;
+    if (cfg.startDate)    document.getElementById("cfgStartDate").value  = cfg.startDate;
+    if (cfg.endDate)      document.getElementById("cfgEndDate").value    = cfg.endDate;
+  } catch(e) { console.warn(e); }
+}
+
+async function saveConfig() {
+  const body = {
+    adminUrl:      document.getElementById("cfgAdminUrl").value.trim(),
+    executorName:  document.getElementById("cfgExecutor").value.trim(),
+    startDate:     document.getElementById("cfgStartDate").value,
+    endDate:       document.getElementById("cfgEndDate").value,
+  };
+  await fetch(API+"/api/config", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+  setStatus("sideStatus","✅ Config disimpan","ok");
+}
+
+async function parseAndSaveHeaders() {
+  const raw = document.getElementById("cfgHeaders").value.trim();
+  if (!raw) return;
+  const r = await fetch(API+"/api/parse-headers", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({raw})});
+  const data = await r.json();
+  if (data.valid) {
+    // save headers to config
+    await fetch(API+"/api/config", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({agentHeaders: data.headers})});
+    document.getElementById("tokenBadge").textContent = "✓ Valid";
+    document.getElementById("tokenBadge").className = "token-valid";
+    setStatus("sideStatus","🔑 Headers tersimpan. Token valid.","ok");
+  } else {
+    document.getElementById("tokenBadge").textContent = "✗ Token tidak ditemukan";
+    document.getElementById("tokenBadge").className = "token-invalid";
+    setStatus("sideStatus","⚠️ X-Access-Token tidak terdeteksi","err");
+  }
+}
+
+// ── Single Check ──
+async function checkSingle() {
+  const uid = document.getElementById("inUserId").value.trim();
+  const txid = document.getElementById("inTxId").value.trim();
+  const betting = document.getElementById("inBetting").value.trim();
+  if (!uid || !txid) { setStatus("inputStatus","⚠️ Isi User ID dan Tx ID","err"); return; }
+  setStatus("inputStatus","⏳ Mengirim ke antrian...","");
+  const r = await fetch(API+"/api/check-single", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({userId:uid, transactionId:txid, betting: betting||undefined})
+  });
+  const data = await r.json();
+  if (data.status === "started") {
+    setStatus("inputStatus","🚀 Cek dimulai! Pantau di tab Hasil","ok");
+    switchTab("results");
+  } else {
+    setStatus("inputStatus","ℹ️ "+JSON.stringify(data),"warn");
+  }
+}
+
+async function addToQueue() {
+  const uid = document.getElementById("inUserId").value.trim();
+  const txid = document.getElementById("inTxId").value.trim();
+  const betting = document.getElementById("inBetting").value.trim();
+  if (!uid || !txid) { setStatus("inputStatus","⚠️ Isi User ID dan Tx ID","err"); return; }
+  const r = await fetch(API+"/api/queue", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({userId:uid, transactionId:txid, betting: betting||undefined})
+  });
+  const data = await r.json();
+  setStatus("inputStatus",`✅ +${data.added} ditambahkan (skip ${data.skipped})`, data.added>0?"ok":"warn");
+  document.getElementById("inUserId").value = "";
+  document.getElementById("inTxId").value   = "";
+  document.getElementById("inBetting").value= "";
+}
+
+// ── Bulk ──
+async function bulkParse() {
+  const raw = document.getElementById("bulkRaw").value.trim();
+  if (!raw) { setStatus("bulkStatus","⚠️ Input kosong","err"); return; }
+  setStatus("bulkStatus","⏳ Parsing...","");
+  const pr = await fetch(API+"/api/bulk-parse", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({raw})});
+  const pd = await pr.json();
+  if (!pd.items.length) { setStatus("bulkStatus","⚠️ Tidak ada baris valid","err"); return; }
+
+  const r = await fetch(API+"/api/queue", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({items: pd.items})});
+  const data = await r.json();
+  setStatus("bulkStatus",`✅ Parse: ${pd.count} baris | Tambah: ${data.added} | Skip: ${data.skipped}`,"ok");
+  document.getElementById("bulkRaw").value = "";
+}
+
+// ── Batch ──
+async function startBatch() {
+  const r = await fetch(API+"/api/batch/start", {method:"POST"});
+  const d = await r.json();
+  setStatus("sideStatus",`🚀 Batch dimulai! Queue: ${d.queue}`,"ok");
+}
+
+async function clearAll() {
+  if (!confirm("Hapus semua hasil dan antrian?")) return;
+  await fetch(API+"/api/results", {method:"DELETE"});
+  results = [];
+  queue   = [];
+  renderResults();
+  renderQueue();
+  updateStats({totalResults:0, sukses:0, gagal:0, queueLength:0, activeCount:0});
+  setStatus("sideStatus","🗑 Data dihapus","warn");
+}
+
+async function retryItem(userId, txId) {
+  const r = await fetch(`${API}/api/retry/${encodeURIComponent(userId)}/${encodeURIComponent(txId)}`, {method:"POST"});
+  const d = await r.json();
+  setStatus("sideStatus","♻️ Retry dimulai","ok");
+}
+
+// ── Polling ──
+function startPolling() {
+  if (polling) clearInterval(polling);
+  poll();
+  polling = setInterval(poll, 2000);
+}
+
+async function poll() {
+  try {
+    const [sr, qr] = await Promise.all([
+      fetch(API+"/api/status").then(r=>r.json()),
+      fetch(API+"/api/queue").then(r=>r.json()),
+    ]);
+    updateStats(sr);
+    queue = qr.txQueue || [];
+    renderQueue();
+
+    if (sr.totalResults > 0) {
+      const rr = await fetch(API+"/api/results").then(r=>r.json());
+      results = rr.results || [];
+      renderResults();
+    }
+
+    const active = sr.activeCount > 0;
+    document.getElementById("pulseEl").style.display = active ? "inline-block" : "none";
+
+    const sideEl = document.getElementById("sideStatus");
+    if (sr.activeCount > 0) {
+      sideEl.textContent = `⚡ Aktif: ${sr.activeCount} proses | Queue: ${sr.queueLength}`;
+      sideEl.className = "status-bar ok";
+    } else if (sr.queueLength > 0) {
+      sideEl.textContent = `📥 Queue: ${sr.queueLength} menunggu. Klik Mulai Batch.`;
+      sideEl.className = "status-bar warn";
+    } else if (sr.totalResults > 0) {
+      sideEl.textContent = `✅ Selesai. ${sr.sukses} sukses, ${sr.gagal} gagal.`;
+      sideEl.className = "status-bar ok";
+    } else {
+      sideEl.textContent = "🟢 Siap. Masukkan tiket untuk mulai.";
+      sideEl.className = "status-bar";
+    }
+  } catch(e) {
+    document.getElementById("sideStatus").textContent = "⚠️ Tidak dapat terhubung ke server";
+    document.getElementById("sideStatus").className = "status-bar err";
+  }
+}
+
+// ── Render ──
+function updateStats(s) {
+  document.getElementById("statTotal").textContent  = s.totalResults  || 0;
+  document.getElementById("statSukses").textContent = s.sukses        || 0;
+  document.getElementById("statGagal").textContent  = s.gagal         || 0;
+  document.getElementById("statQueue").textContent  = (s.queueLength||0) + (s.activeCount||0);
+}
+
+function renderResults() {
+  const tbody = document.getElementById("resultsTbody");
+  if (!results.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">Belum ada data</td></tr>`;
+    return;
+  }
+  const sorted = [...results].reverse();
+  tbody.innerHTML = sorted.map(r => {
+    const err = isError(r);
+    const pending = !r.scatterTitle;
+    const rowCls = err ? "row-err" : pending ? "row-pending" : "row-ok";
+    const pill = err ? `<span class="pill pill-err">GAGAL</span>` :
+                 pending ? `<span class="pill pill-pending">PENDING</span>` :
+                           `<span class="pill pill-ok">OK</span>`;
+    const scatterDisp = r.scatterCount != null ? `x${r.scatterCount}` : (r.scatterTitle||"");
+    return `<tr class="${rowCls}">
+      <td title="${r.userId}">${r.userId}</td>
+      <td title="${r.transactionId}">${r.transactionId}</td>
+      <td>${r.expectedBetting||""}</td>
+      <td>${r.debetValue||""}</td>
+      <td title="${r.scatterTitle||""}">${scatterDisp.length>40?scatterDisp.slice(0,40)+"…":scatterDisp}</td>
+      <td>${pill}</td>
+      <td>${err?`<button class="btn-retry" onclick="retryItem('${esc(r.userId)}','${esc(r.transactionId)}')">↺ Retry</button>`:"—"}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderQueue() {
+  const tbody = document.getElementById("queueTbody");
+  document.getElementById("queueCount").textContent = queue.length;
+  if (!queue.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">Antrian kosong</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = queue.slice(0,50).map((q,i) => `<tr>
+    <td>${i+1}</td>
+    <td>${q.userId}</td>
+    <td>${q.transactionId}</td>
+    <td>${q.betting||"—"}</td>
+  </tr>`).join("") + (queue.length>50?`<tr><td colspan="4" style="color:var(--muted);text-align:center">... dan ${queue.length-50} lainnya</td></tr>`:"");
+}
+
+// ── Copy / Download ──
+function copyResults() {
+  if (!results.length) { alert("Tidak ada data"); return; }
+  const header = ["userId","transactionId","expectedBetting","debetValue","scatterTitle","statusCek"].join("\t");
+  const rows = results.map(r =>
+    [r.userId,r.transactionId,r.expectedBetting,r.debetValue,r.scatterTitle,r.statusCek].join("\t")
+  );
+  navigator.clipboard.writeText([header,...rows].join("\n"))
+    .then(()=>setStatus("sideStatus",`📋 ${results.length} baris disalin!`,"ok"))
+    .catch(()=>alert("Gagal copy"));
+}
+
+function downloadCSV() {
+  if (!results.length) { alert("Tidak ada data"); return; }
+  const header = ["userId","transactionId","expectedBetting","debetValue","scatterTitle","statusCek"];
+  const rows = results.map(r => header.map(k => `"${String(r[k]||"").replace(/"/g,'""')}"`));
+  const csv = [header.join(","), ...rows.map(r=>r.join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  a.download = `sniper_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ── Helpers ──
+function isError(r) {
+  const t = String(r.scatterTitle||"").toLowerCase();
+  return t.includes("gagal")||t.startsWith("error")||t.includes("tidak ditemukan");
+}
+
+function setStatus(id, msg, cls) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = "status-bar" + (cls ? " "+cls : "");
+}
+
+function esc(s) { return String(s).replace(/'/g,"\\'"); }
+</script>
+</body>
+</html>
